@@ -349,23 +349,14 @@ int main(int argc, char *argv[]) {
         if (quit_renderer == 1 && resolution_change == 1) {
             printf("Reinitializing for resolution/mode change...\n");
             
-            // Cleanup current video
-            SDL_DestroyTexture(texture);
-            SDL_DestroyRenderer(renderer);
-            SDL_DestroyWindow(window);
-            free(pixel);
-            free(buffer);
-            free(table1);
-            free(table2);
-            free(table3);
-            free(table4);
-            
             // Update derived values
             xres2 = resx / 2;
             yres2 = resy / 2;
             
-            // Reinitialize
+            // Reinitialize - init_video handles all cleanup internally
             init_video();
+            
+            // Only reinitialize tables (they're freed/reallocated in init_tables)
             init_tables();
             
             quit_renderer = 0;
@@ -397,17 +388,27 @@ int main(int argc, char *argv[]) {
 void init_video() {
     // Clean up existing resources if reinitializing
     if (window) {
-        if (texture) SDL_DestroyTexture(texture);
-        if (renderer) SDL_DestroyRenderer(renderer);
-        SDL_DestroyWindow(window);
-        if (pixel) free(pixel);
-        if (buffer) free(buffer);
+        // Free pixel buffers first before destroying SDL resources
+        if (pixel) {
+            free(pixel);
+            pixel = NULL;
+        }
+        if (buffer) {
+            free(buffer);
+            buffer = NULL;
+        }
         
+        // Then destroy SDL resources
+        if (texture) {
+            SDL_DestroyTexture(texture);
+            texture = NULL;
+        }
+        if (renderer) {
+            SDL_DestroyRenderer(renderer);
+            renderer = NULL;
+        }
+        SDL_DestroyWindow(window);
         window = NULL;
-        texture = NULL;
-        renderer = NULL;
-        pixel = NULL;
-        buffer = NULL;
     }
     
     window = SDL_CreateWindow("JESS Standalone Visualization",
