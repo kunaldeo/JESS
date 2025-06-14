@@ -19,16 +19,35 @@ ifeq ($(SDL2_CFLAGS),)
     endif
 endif
 
-TARGET=jess_standalone
-SOURCE=standalone_jess.c
+# Modular JESS targets
+TARGET_MODULAR=jess
+SOURCES_MODULAR=main.c jess_globals.c jess_config.c jess_audio.c jess_graphics.c jess_input.c jess_render.c jess_effects.c
+OBJECTS_MODULAR=$(SOURCES_MODULAR:.c=.o)
 
-all: $(TARGET)
+# Original standalone target
+TARGET_STANDALONE=jess_standalone
+SOURCE_STANDALONE=standalone_jess.c
 
-$(TARGET): $(SOURCE)
-	$(CC) $(CFLAGS) $(SDL2_CFLAGS) -o $(TARGET) $(SOURCE) $(SDL2_LIBS)
+# Default target is the modular version
+all: $(TARGET_MODULAR)
+
+# Modular build
+$(TARGET_MODULAR): $(OBJECTS_MODULAR)
+	$(CC) $(CFLAGS) $(SDL2_CFLAGS) -o $(TARGET_MODULAR) $(OBJECTS_MODULAR) $(SDL2_LIBS)
+
+# Individual object files
+%.o: %.c
+	$(CC) $(CFLAGS) $(SDL2_CFLAGS) -c $< -o $@
+
+# Original standalone build (for comparison/backup)
+$(TARGET_STANDALONE): $(SOURCE_STANDALONE)
+	$(CC) $(CFLAGS) $(SDL2_CFLAGS) -o $(TARGET_STANDALONE) $(SOURCE_STANDALONE) $(SDL2_LIBS)
+
+# Build both versions
+both: $(TARGET_MODULAR) $(TARGET_STANDALONE)
 
 clean:
-	rm -f $(TARGET)
+	rm -f $(TARGET_MODULAR) $(TARGET_STANDALONE) $(OBJECTS_MODULAR)
 
 install-deps-macos:
 	brew install sdl2
